@@ -2895,6 +2895,9 @@ function xaritaYarat(elId){
 }
 
 // — Ariza formasidagi xarita —
+// Ariza joylashuvi (xarita + manzildan qidirish + eng yaqin xodimga yuborish) hozircha O'CHIQ:
+// xarita yuklanmaydi, manzil xaritadan qidirilmaydi, ariza joysiz saqlanadi. Yoqish: true + xodimlar.html dagi joy-blok
+const OP_JOY = false;
 let opXarita = null, opBelgi = null, opJoy = null;     // opJoy = {lat, lng} yoki null
 let opJoyManba = '';                                   // '' | 'avto' (manzildan topilgan) | 'qolda' (operator xaritani bosgan)
 function opJoyChiz(){
@@ -2912,6 +2915,7 @@ function opJoyChiz(){
   }
 }
 function opXaritaTayyor(){
+  if (!OP_JOY) return;
   if (typeof L === 'undefined') { document.getElementById('opJoyMatn').textContent = "Xarita yuklanmadi (internet kerak). Ariza joysiz saqlanadi."; return; }
   if (!opXarita) {
     opXarita = xaritaYarat('opXarita');
@@ -2949,6 +2953,7 @@ function opJoyQoy(lat, lng, manba, zoom){
 let opGeoSeq = 0, opGeoTimer = null, opGeoNatijalar = [];
 
 async function opManzilQidir(majbur){
+  if (!OP_JOY) return;
   const manzil = document.getElementById('opManzil').value.trim();
   if (manzil.length < 3) return;
   if (opJoyManba === 'qolda' && !majbur) return;           // operator o'zi belgilagan joyni manzil yozuvi buzmasin

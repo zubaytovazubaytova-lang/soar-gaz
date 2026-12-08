@@ -1185,7 +1185,8 @@
                 <div><label class="f-label" for="opXodim">Mutaxassisga yo'naltirish</label>
                   <select class="f-select" id="opXodim"><option value="">— keyin biriktiraman —</option></select></div>
               </div>
-              <div class="joy-blok">
+              <!-- Joylashuv (xarita, «eng yaqin xodimga yuborish») hozircha o'chirilgan — kerak bo'lsa OP_JOY = true (xodimlar-asosiy2.js) va style ni olib tashlang -->
+              <div class="joy-blok" style="display:none" aria-hidden="true">
                 <label class="f-label">Ariza joylashuvi — manzil yozsangiz xarita o'zi topadi, kerak bo'lsa xaritada bosib to'g'rilang</label>
                 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
                   <button class="mini-btn asosiy" type="button" id="opGeoBtn"><i class="ti ti-search"></i> Manzildan topish</button>
@@ -1521,7 +1522,7 @@
   </div>
 </div>
 
-<script src="/scripts/xodimlar-asosiy2.js?v=20"></script>
+<script src="/scripts/xodimlar-asosiy2.js?v=21"></script>
 <script src="/scripts/bank-cheklar.js?v=3"></script>
 <script src="/scripts/xodimlar-hodisalar.js?v=1"></script>
 </body>
