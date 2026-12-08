@@ -62,6 +62,31 @@ class XodimlargaXabarTest(TestCase):
         self.assertIn('metrologiya arizasi', matn)
         self.assertIn('Ali', matn)
 
+    @mock.patch('apps.sms_app.telegram._api')
+    def test_mijoz_arizasida_aloqa_raqami_xabarda(self, api):
+        # Mijoz arizada boshqa aloqa raqamini yozdi: xodim xabarida shu raqam (va hisobdagisi) ko'rinadi
+        from rest_framework.test import APIClient
+        mijoz = Foydalanuvchi.objects.create(telefon='+998501181640', rol='mijoz', ism='Asal')
+        c = APIClient(); c.force_authenticate(mijoz)
+        with self.captureOnCommitCallbacks(execute=True):
+            r = c.post('/api/buyurtmalar/', {'xizmat': 'servis', 'manzil': 'Kogon', 'tavsif': "Gaz o'chadi",
+                                             'mijoz_telefon': '+998888521292'}, format='json')
+        self.assertEqual(r.status_code, 201, r.content)
+        matn = next(c.args[1]['text'] for c in api.call_args_list if c.args[1].get('chat_id') == 2)
+        self.assertIn('+998888521292 (hisobdagi raqami: +998501181640)', matn)
+
+    @mock.patch('apps.sms_app.telegram._api')
+    def test_aloqa_raqami_bir_xil_bolsa_bir_marta(self, api):
+        from rest_framework.test import APIClient
+        mijoz = Foydalanuvchi.objects.create(telefon='+998501181640', rol='mijoz', ism='Asal')
+        c = APIClient(); c.force_authenticate(mijoz)
+        with self.captureOnCommitCallbacks(execute=True):
+            r = c.post('/api/buyurtmalar/', {'xizmat': 'servis', 'manzil': 'Kogon'}, format='json')
+        self.assertEqual(r.status_code, 201, r.content)
+        matn = next(c.args[1]['text'] for c in api.call_args_list if c.args[1].get('chat_id') == 2)
+        self.assertIn('+998501181640', matn)
+        self.assertNotIn('hisobdagi raqami', matn)
+
     @mock.patch('apps.sms_app.telegram._api', side_effect=Exception('tarmoq'))
     def test_telegram_xatosi_arizani_buzmaydi(self, api):
         with self.captureOnCommitCallbacks(execute=True):

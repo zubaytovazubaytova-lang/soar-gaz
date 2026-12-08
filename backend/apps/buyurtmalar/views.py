@@ -109,8 +109,13 @@ def buyurtmalar_list(request):
                     transaction.set_rollback(True)
                     return Response({'detail': xato}, status=400)
         _sms_yuborish(user, f"Buyurtmangiz qabul qilindi! #{b.id} — {_xizmat(b)}. Tez orada bog'lanamiz.")
+        # Telefon: mijoz arizada yozgan aloqa raqami birinchi (xodim shunga qo'ng'iroq qiladi);
+        # hisobidagi raqam boshqacha bo'lsa — u ham ko'rsatiladi
+        aloqa = b.mijoz_telefon or user.telefon
+        if user.telefon and user.telefon != aloqa:
+            aloqa = f"{aloqa} (hisobdagi raqami: {user.telefon})"
         xodim_xabar.yangi_ariza(b.xizmat, f"Yangi buyurtma #{b.id} — {_xizmat(b)}",
-                                user.ism, user.telefon, b.manzil or b.tuman, b.tavsif)
+                                b.mijoz_ism or user.ism, aloqa, b.manzil or b.tuman, b.tavsif)
         return Response(BuyurtmaSerializer(b).data, status=201)
     return Response(ser.errors, status=400)
 
