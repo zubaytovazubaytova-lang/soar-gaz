@@ -88,11 +88,47 @@ function tokenYangila(){
   return _tokenYangilash;
 }
 
-// Telefon raqam va belgi holati keyingi kirish uchun eslab qolinadi
+// ── Umumiy kompyuter himoyasi ──
+// Telefon/planshet — xodimning shaxsiy qurilmasi: sessiya eslab qolinadi (har safar kod so'ralmaydi).
+// Kompyuter (sichqonchali) — ofisda bir nechta odam ishlatishi mumkin: «saqlab qol» belgilanmagan holda turadi,
+// telefon raqam oldindan yozilmaydi va 30 daqiqa harakatsizlikdan keyin portal o'zi yopiladi.
+// Shunda bir xodim chiqmay ketsa, keyin kelgan odam uning kabinetini ko'rmaydi.
+const SHAXSIY_QURILMA = (function(){ try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
+const FAOLLIK_KALIT = 'soargaz_xodim_faollik';
+const HARAKATSIZ_MS = 30 * 60 * 1000;
+let _faollikYozildi = 0;
+function faollikBelgila(majbur){
+  const hozir = Date.now();
+  if (!majbur && hozir - _faollikYozildi < 20000) return;         // 20 soniyada bir martadan ko'p yozilmaydi
+  _faollikYozildi = hozir;
+  try { localStorage.setItem(FAOLLIK_KALIT, String(hozir)); } catch (e) {}
+}
+function harakatsizMuddatOtdimi(){
+  if (SHAXSIY_QURILMA || KORISH) return false;
+  let oxirgi = 0;
+  try { oxirgi = +localStorage.getItem(FAOLLIK_KALIT) || 0; } catch (e) {}
+  return Date.now() - oxirgi > HARAKATSIZ_MS;                   // belgi yo'q (eski sessiya) — muddati o'tgan deb olinadi
+}
+function harakatsizChiqish(){
+  // Avtomatik chiqishda smena YOPILMAYDI (davomat buzilmasin) — faqat kabinet yopiladi
+  if (typeof smena === 'object' && smena) smena.faol = false;
+  chiqish();
+  const x = document.getElementById('loginXato');
+  x.textContent = "Xavfsizlik uchun: kompyuterda 30 daqiqa ishlatilmagani sababli portal yopildi. Kodingiz bilan qayta kiring.";
+  x.classList.add('show');
+}
+['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(h =>
+  window.addEventListener(h, () => { if (token) faollikBelgila(false); }, { passive: true }));
+setInterval(() => { if (token && harakatsizMuddatOtdimi()) harakatsizChiqish(); }, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && token && harakatsizMuddatOtdimi()) harakatsizChiqish();
+});
+
+// Telefon raqam va belgi holati keyingi kirish uchun eslab qolinadi (faqat shaxsiy qurilmada)
 function eslabQolYukla(){
   try {
     const belgi = localStorage.getItem(ESLAB_KALIT);
-    const eslab = belgi === null ? true : belgi === '1';
+    const eslab = SHAXSIY_QURILMA && (belgi === null ? true : belgi === '1');
     document.getElementById('eslabQol').checked = eslab;
     if (eslab) document.getElementById('loginTelefon').value = localStorage.getItem(TELEFON_KALIT) || '';
   } catch (e) {}
@@ -3750,6 +3786,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e)=>{
     if (!javob.ok) throw new Error(malumot.detail || 'Kirish amalga oshmadi');
     tokenSaqla(malumot.access, eslab);
     eslabQolSaqla(eslab, telefon);
+    faollikBelgila(true);
     profil = malumot.xodim;
     kabinetOch();
   } catch (xato) {
@@ -3771,6 +3808,9 @@ document.getElementById('logoutBtn2').addEventListener('click', chiqish);
   eslabQolYukla();
   tokenYukla();
   if (!token) return;
+  // Kompyuterda oldingi sessiya uzoq ishlatilmagan bo'lsa — kabinet ochilmaydi (boshqa xodim ko'rmasin)
+  if (harakatsizMuddatOtdimi()) { tokenOchir(); return; }
+  faollikBelgila(true);
   try {
     profil = await apiSorov('/auth/xodim/profil/');
     kabinetOch();
